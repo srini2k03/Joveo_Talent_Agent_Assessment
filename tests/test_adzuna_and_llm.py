@@ -82,6 +82,29 @@ def test_tool_returns_summary_to_model_and_postings_as_artifact():
     assert "Acme" not in msg.content or len(msg.content) < 600  # model sees a summary, not the data
 
 
+def test_tool_applies_exclusions_to_titles_not_full_text():
+    seen = []
+
+    def handler(request):
+        seen.append(dict(request.url.params))
+        titles = ["Data Analyst", "Data Engineer", "Data Analyst (works with engineering)", "Sr Data Analyst"]
+        return httpx.Response(200, json={"count": 4, "results": [
+            {"id": str(i), "title": t, "description": "Partner with engineers"} for i, t in enumerate(titles)]})
+
+    adzuna.set_client(_client(handler))
+    try:
+        msg = adzuna.search_jobs.invoke({"name": "search_jobs", "id": "c1", "type": "tool_call",
+                                         "args": {"query": "Data Analyst", "country": "in",
+                                                  "exclude_keywords": ["Engineer"]}})
+    finally:
+        adzuna.set_client(None)
+    # Adzuna's what_exclude matches the whole ad, so it must not be sent
+    assert "what_exclude" not in seen[0]
+    titles = [p["title"] for p in msg.artifact["postings"]]
+    assert titles == ["Data Analyst", "Data Analyst (works with engineering)", "Sr Data Analyst"]
+    assert "1 dropped" in msg.content
+
+
 # --------------------------------------------------------------------------- #
 # invoke_structured: self-repair and fallback model
 # --------------------------------------------------------------------------- #

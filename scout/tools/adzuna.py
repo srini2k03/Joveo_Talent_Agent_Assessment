@@ -86,6 +86,12 @@ def normalize_result(raw: dict, source_query: str = "") -> Posting:
     )
 
 
+def _title_excluded(title: str, excludes: list[str]) -> bool:
+    """True if any excluded word appears as a whole word in the title."""
+    t = title.lower()
+    return any(re.search(rf"\b{re.escape(w)}\b", t) for w in excludes)
+
+
 class AdzunaClient:
     def __init__(
         self,
@@ -202,7 +208,9 @@ class SearchJobsInput(BaseModel):
     location: str = Field("", description="City/region, e.g. 'Austin, Texas'; '' for the whole country")
     max_results: int = Field(50, description="How many postings to fetch for this query (1-200)")
     max_days_old: int = Field(30, description="Only postings newer than this many days")
-    exclude_keywords: list[str] = Field(default_factory=list, description="Words that must not appear")
+    exclude_keywords: list[str] = Field(
+        default_factory=list, description="Words that must not appear in the job title"
+    )
     title_only: bool = Field(True, description="Match the query against job titles only (recommended)")
 
 
@@ -224,7 +232,11 @@ def search_jobs(
     client = get_client()
     max_results = max(1, min(int(max_results or 50), PAGE_SIZE * MAX_PAGES_PER_CALL))
     pages = math.ceil(max_results / PAGE_SIZE)
-    what_exclude = " ".join(exclude_keywords or []) or None
+    # Exclusions are applied to TITLES here, not sent as Adzuna's ``what_exclude``:
+    # that parameter drops any ad whose full text mentions the word, so excluding
+    # "Engineer" removed most Data Analyst ads that merely mention engineering teams.
+    excludes = [w.strip().lower() for w in (exclude_keywords or []) if w.strip()]
+    excluded_by_title = 0
     postings: list[Posting] = []
     total: int | None = None
     calls = 0
@@ -240,7 +252,6 @@ def search_jobs(
                 page=page,
                 results_per_page=min(PAGE_SIZE, max_results - len(postings)),
                 max_days_old=max_days_old,
-                what_exclude=what_exclude,
                 title_only=title_only,
             )
         except AdzunaError as e:
@@ -251,9 +262,14 @@ def search_jobs(
             total = body.get("count")
         for raw in results:
             try:
-                postings.append(normalize_result(raw, source_query=query))
+                posting = normalize_result(raw, source_query=query)
             except Exception as e:  # malformed record: skip it, keep the rest
                 log.warning("Skipping malformed posting: %s", e)
+                continue
+            if _title_excluded(posting.title, excludes):
+                excluded_by_title += 1
+                continue
+            postings.append(posting)
         if len(results) < PAGE_SIZE or len(postings) >= max_results:
             break
 
@@ -267,6 +283,8 @@ def search_jobs(
             f"{len(postings)} postings; Adzuna reports {total if total is not None else 'unknown'} "
             f"matching in total. Sample titles: {titles or 'none'}."
         )
+        if excluded_by_title:
+            content += f" ({excluded_by_title} dropped by excluded title words.)"
         if error:
             content += f" (Stopped early: {error})"
     artifact = {
