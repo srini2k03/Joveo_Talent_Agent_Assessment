@@ -1,0 +1,19 @@
+# Core (required)
+langgraph>=1.3,<2
+langgraph-checkpoint-sqlite>=3.2
+langchain>=1.6,<2
+langchain-core>=1.9,<2
+langchain-google-genai>=4.6
+pydantic>=2.10
+httpx>=0.28
+python-dotenv>=1.0
+
+# Web UI
+streamlit>=1.40
+
+# Optional alternative LLM providers (set LLM_PROVIDER in .env)
+langchain-openai>=1.8
+langchain-anthropic>=1.9
+
+# Tests
+pytest>=8
