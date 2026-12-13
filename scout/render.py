@@ -102,8 +102,8 @@ def render_markdown(brief: MarketBrief) -> str:
     if notes.clarifications:
         L.append("**Clarifying questions asked**")
         for r in notes.clarifications:
-            for q, a in zip(r.questions, r.answers):
-                L.append(f"- *Q{r.round}:* {q}  \n  *A:* {a or '(no answer)'}")
+            for i, (q, a) in enumerate(zip(r.questions, r.answers), 1):
+                L.append(f"- *Round {r.round}, Q{i}:* {q}  \n  *A:* {a or '(no answer)'}")
     else:
         L.append("- No clarifying questions were needed: the request was clear.")
     if notes.proceeded_with_open_ambiguity:

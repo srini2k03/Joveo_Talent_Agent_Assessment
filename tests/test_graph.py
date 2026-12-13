@@ -60,6 +60,8 @@ def test_ambiguous_request_pauses_and_resumes_on_same_thread(scripted_llm, fake_
     assert len(rounds) == 1 and rounds[0].answers == ["Software", "Austin"]
     assert out["assessment"].location == "Austin, Texas"
     assert out["plan"].location == "Austin, Texas"
+    for i in range(1, len(rounds[0].questions) + 1):  # questions numbered within the round
+        assert f"*Round 1, Q{i}:*" in out["brief_markdown"]
 
 
 def test_vague_answers_are_bounded_then_proceed_on_assumptions(scripted_llm, fake_adzuna, monkeypatch):
