@@ -159,3 +159,11 @@ def test_currency_preference_remembered_across_runs(scripted_llm, fake_adzuna):
     comp = out["brief"].market_stats.compensation
     assert comp.currency == "USD" and comp.fx_converted
     assert any("saved preferences" in a for a in out["brief"].run_notes.assumptions)
+
+
+def test_plan_excludes_never_drop_own_titles_or_seniority_words():
+    from scout.nodes import _safe_excludes
+
+    out = _safe_excludes(["Scientist", "Entry", "Senior", "Analyst", "Sr.", "data entry", "Sales"],
+                         ["Data Analyst", "BI Analyst"])
+    assert out == ["Scientist", "Sales"]

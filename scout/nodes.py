@@ -248,10 +248,21 @@ def _clean_list(items: list[str], limit: int) -> list[str]:
     return list(seen.values())[:limit]
 
 
+#: Seniority words are an analysis dimension, not a different occupation: excluding
+#: them (e.g. "Entry") would silently skew the seniority mix the brief reports.
+_SENIORITY_WORDS = {
+    "entry", "junior", "jr", "mid", "senior", "sr", "lead", "principal", "staff", "head",
+    "intern", "internship", "trainee", "graduate", "fresher", "associate", "manager",
+}
+
+
 def _safe_excludes(excludes: list[str], titles: list[str]) -> list[str]:
-    """Never exclude a word that appears in one of our own title variants."""
+    """Never exclude a word from our own title variants, or a seniority word."""
     title_words = {w.lower() for t in titles for w in t.split()}
-    return [e for e in _clean_list(excludes, 4) if e.lower() not in title_words and " " not in e.strip()]
+    kept = [e for e in excludes or []
+            if (e or "").strip() and e.strip().lower() not in title_words
+            and e.strip().lower().strip(".") not in _SENIORITY_WORDS and " " not in e.strip()]
+    return _clean_list(kept, 4)
 
 
 def _build_plan(draft: SearchPlanDraft, a: RequestAssessment, ctx: RunContext) -> SearchPlan:

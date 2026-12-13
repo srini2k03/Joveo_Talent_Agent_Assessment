@@ -84,6 +84,7 @@ location. Postings are matched on the job TITLE, so choose title phrases employe
   adjacent roles (a Data Analyst search must not include "Data Scientist").
 - exclude_keywords: title words that would pull in a different occupation sharing the same words
   (e.g. ["civil", "mechanical", "sales"] for a software engineer search). Empty if not needed.
+  Never exclude seniority words (entry, junior, senior, lead...): seniority is measured, not filtered.
 - max_days_old: 30 unless the role is niche (then 45-60).
 - rationale: one sentence."""
 
