@@ -217,3 +217,4 @@ samples/        two real runs
 - **Adzuna coverage:** 19 countries; title-only matching can miss creatively titled roles. Relevance screening is LLM-based on titles and can be wrong at the margin.
 - **FX rates are fixed approximations** (only used when a different reporting currency is requested; flagged and capped at Medium).
 - **In-memory checkpointer:** a paused run survives within a process (CLI session / Streamlit server), not a restart. Swapping in `SqliteSaver` would make pauses durable.
+- **Free-tier quotas.** Everything runs on free keys, but the Gemini free tier caps requests per day per model (20/day for the Flash models when this was built). One run uses roughly 8–12 LLM calls. When the primary model is exhausted the agent switches to the fallback model, which has its own quota. After that the agent falls back to rule-based steps and says so in the run notes. Adzuna calls are capped per run (`max_api_calls`, default 20).
