@@ -1,0 +1,24 @@
+flowchart TD
+    S([START]) --> intake["intake<br/><small>typed request + load memory</small>"]
+    intake --> assess["assess_request<br/><small>LLM: clear? questions</small>"]
+    assess -- "clear" --> plan["plan_search<br/><small>LLM: title variants, window</small>"]
+    assess -- "unclear, rounds left" --> clarify["⏸ clarify<br/><small>interrupt() 1-3 questions</small>"]
+    clarify -- "Command(resume=answers)" --> assess
+    plan -- "review on" --> review["⏸ review_plan<br/><small>interrupt() approve / edit</small>"]
+    plan -- "review off" --> fetch
+    review --> fetch["fetch_agent<br/><small>LLM + search_jobs @tool</small>"]
+    fetch -- "tool calls" --> tools["run_tools<br/><small>Adzuna API, retries</small>"]
+    tools --> fetch
+    fetch -- "done" --> collect["collect_postings<br/><small>dedupe + relevance screen</small>"]
+    collect -- "too few, retries < 2" --> broaden["broaden_search<br/><small>widen location / window / titles</small>"]
+    broaden --> fetch
+    collect -- "enough, or retries used:<br/>Send × N batches" --> batch["analyse_batch × N<br/><small>parallel LLM extraction</small>"]
+    collect -- "no postings" --> brief
+    batch --> merge["merge_analysis<br/><small>deterministic stats + facts</small>"]
+    merge --> brief["write_brief<br/><small>Pydantic brief, capped confidence</small>"]
+    brief --> mem["save_memory<br/><small>Store: preferences</small>"]
+    mem --> E([END])
+    classDef pause fill:#fff3cd,stroke:#d39e00
+    classDef llm fill:#e8e4ff,stroke:#6f5bd6
+    class clarify,review pause
+    class assess,plan,fetch,batch,brief llm
