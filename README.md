@@ -15,6 +15,7 @@ python -m scout "Engineer, Texas"
 # Talent Market Brief: Software Engineer, Austin, Texas
 ```
 
+- **Live demo:** https://joveotalentagentassessment-cbdxmtl2mmhjptgekpxdtc.streamlit.app/ (Streamlit Community Cloud, free tier: if it's asleep, click to wake it; a run uses the shared free Gemini quota)
 - **Write-up (1 page):** [WRITEUP.md](WRITEUP.md)
 - **Sample runs:** [samples/](samples/): one clear request, one ambiguous request (JSON + Markdown + transcript of the questions asked)
 
